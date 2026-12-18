@@ -39,6 +39,50 @@ macro_rules! op {
     };
 }
 
+/// Defines one or more standalone [`Unit`](crate::structs::Unit) public constants for a given dimension `Value` type.
+///
+/// Unlike `implement_unit!`, this expands to free `pub const` items in the current module rather than
+/// associated constants on the `Value` type, making it usable from external crates.
+///
+/// Syntax:
+///   - single unit: dimension type, constant name, unit name, unit symbol, scale factor, offset
+///   - multiple units: dimension type followed by a `{ ... }` block of `;`-separated unit definitions
+///
+/// Example usage:
+/// ```rust,ignore
+/// define_unit!(Length, SMOOT, "smoot", "smoot", 1.7018, 0.0);
+///
+/// define_unit!(Length, {
+///     CUBIT,  "cubit",  "cbt", 0.4572,    0.0;
+///     LEAGUE, "league", "lea", 4_828.032, 0.0;
+/// });
+/// ```
+///
+/// - `value`: the dimension type; `Value<L, M, T, I, TH, N, J, A, SPEC>`
+/// - `type_name`: identifier of the constant; `ident`
+/// - `name`: full name of the unit; `&'static str`
+/// - `symbol`: short unit symbol (empty string formats base SI dims); `&'static str`
+/// - `scale`: multiplicative factor to base SI (`base = value * scale + offset`); `f64`
+/// - `offset`: additive offset to base SI; `f64`
+#[macro_export]
+macro_rules! define_unit {
+    ($value:ty, $type_name:ident, $name:expr, $symbol:expr, $scale:expr, $offset:expr) => {
+        $crate::define_unit!($value, {
+            $type_name, $name, $symbol, $scale, $offset;
+        });
+    };
+    ($value:ty, { $( $type_name:ident, $name:expr, $symbol:expr, $scale:expr, $offset:expr );* $(;)? }) => {
+        $(
+            pub const $type_name: $crate::structs::Unit<
+                { <$value>::DIMS[0] }, { <$value>::DIMS[1] },
+                { <$value>::DIMS[2] }, { <$value>::DIMS[3] },
+                { <$value>::DIMS[4] }, { <$value>::DIMS[5] },
+                { <$value>::DIMS[6] }, { <$value>::DIMS[7] },
+            > = $crate::structs::Unit::new($name, $symbol, $scale, $offset);
+        )*
+    };
+}
+
 /// Generates generic `impl` blocks for types parameterized by the SI dimension const generics.
 ///
 /// Syntax: optional mode tag (`@double_spec` or `@no_spec`), type name, optional trait path, impl body
