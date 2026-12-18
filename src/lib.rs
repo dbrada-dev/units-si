@@ -593,6 +593,12 @@ implement_unit!(Temperature, {
     RANKINE, "degree Rankine", "°R", 5.0 / 9.0, 0.0;
     REAUMUR, "degree Réaumur", "°Ré", 1.25, 273.15;
 });
+implement_value_def!(TemperatureDelta, Value<0, 0, 0, 0, 1, 0, 0, 0, 1>, KELVIN, "kelvin", "K", 1.0, 0.0);
+impl Temperature {
+    pub const fn as_delta(self) -> TemperatureDelta {
+        TemperatureDelta::new_def(self.get_base_value())
+    }
+}
 
 // [0, 0, 0, 1, 0, 0, 0, 0]
 implement_value_def!(ElectricCurrent, Value<0, 0, 0, 1, 0, 0, 0, 0>, AMPERE, "ampere", "A", 1.0, 0.0);
